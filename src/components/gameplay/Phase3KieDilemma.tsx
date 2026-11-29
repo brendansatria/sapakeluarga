@@ -1,9 +1,13 @@
-import { ArrowRight, CheckCircle2, MessageCircleQuestion } from 'lucide-react';
+import { AlertCircle, CheckCircle2, MessageCircleQuestion } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { TeamPendingSubmission } from '../../context/GameContext';
+import { getTurnOrderTeamIndices } from '../../data/teams';
 import type { KieOption, RoundScenario, TeamState } from '../../types/game';
+import { ConfirmModal } from '../common/ConfirmModal';
 import { SpriteTile } from '../common/SpriteTile';
+import { FolderBoardShell } from './FolderBoardShell';
+import { HeaderDockGrid } from './HeaderDockGrid';
 
 interface Phase3KieDilemmaProps {
   round: RoundScenario;
@@ -24,161 +28,149 @@ export function Phase3KieDilemma({
 }: Phase3KieDilemmaProps) {
   const { playSfx } = useApp();
 
-  const firstUnsubmittedIdx = teams.findIndex((t) => !pendingByTeam[t.id]?.submittedKie);
-  const [activeTeamIndex, setActiveTeamIndex] = useState<number>(
-    firstUnsubmittedIdx === -1 ? 0 : firstUnsubmittedIdx
+  const [turnOrder] = useState<number[]>(() =>
+    getTurnOrderTeamIndices(teams, round.round)
   );
+  const firstUnsubmittedIdx =
+    turnOrder.find((idx) => !pendingByTeam[teams[idx].id]?.submittedKie) ?? turnOrder[0] ?? 0;
+  const [activeTeamIndex, setActiveTeamIndex] = useState<number>(firstUnsubmittedIdx);
+  const [pendingConfirmOption, setPendingConfirmOption] = useState<KieOption | null>(null);
 
   const activeTeam = teams[activeTeamIndex] ?? teams[0];
-  const activePending = pendingByTeam[activeTeam.id];
   const allTeamsAnswered = teams.every((t) => pendingByTeam[t.id]?.submittedKie);
+  const doneTeamIds = teams.filter((t) => pendingByTeam[t.id]?.submittedKie).map((t) => t.id);
 
-  const handleSelectOption = (option: KieOption) => {
-    playSfx('sfx_card');
-    onSubmitTeamKie(activeTeam.id, option);
+  const handleOptionClick = (option: KieOption) => {
+    playSfx('sfx_click');
+    setPendingConfirmOption(option);
+  };
 
-    const nextUnsubmitted = teams.findIndex(
-      (t, idx) => idx !== activeTeamIndex && !pendingByTeam[t.id]?.submittedKie
+  const handleConfirmOption = () => {
+    if (!pendingConfirmOption) return;
+    playSfx('sfx_success');
+    onSubmitTeamKie(activeTeam.id, pendingConfirmOption);
+    setPendingConfirmOption(null);
+
+    const nextUnsubmitted = turnOrder.find(
+      (idx) => idx !== activeTeamIndex && !pendingByTeam[teams[idx].id]?.submittedKie
     );
-    if (nextUnsubmitted !== -1) {
+    if (nextUnsubmitted !== undefined) {
       setActiveTeamIndex(nextUnsubmitted);
     }
   };
 
-  return (
-    <div className="space-y-4">
-      {/* Situasi II Question Card */}
-      <div className="rounded-3xl border border-cream-200 bg-white p-4 shadow-xs sm:p-5">
-        <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-          {/* Portrait 9:16 Situasi II Illustration */}
-          <div className="w-36 shrink-0 sm:w-44">
-            <SpriteTile
-              sheet="situasi_2"
-              index={round.situation2ImageIndex}
-              label={`Situasi II — Ronde ${round.round}`}
-              sublabel="Dilema KIE"
-              className="shadow-sm ring-1 ring-cream-200"
-            />
-          </div>
+  const headerContent = (
+    <HeaderDockGrid
+      teams={teams}
+      activeTeamId={activeTeam.id}
+      doneTeamIds={doneTeamIds}
+      onSelectTeam={(idx) => {
+        playSfx('sfx_click');
+        setActiveTeamIndex(idx);
+      }}
+      instructionSlot={
+        allTeamsAnswered ? (
+          <span className="inline-flex items-center gap-1.5 font-display text-xs font-extrabold text-sage-600 lg:text-sm">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>Semua tim menjawab!</span>
+          </span>
+        ) : (
+          <span className="inline-flex max-w-full items-center gap-1.5 font-display text-xs font-extrabold text-[#663333] lg:text-sm">
+            <AlertCircle className="h-4 w-4 shrink-0 text-[#D97706]" />
+            <span className="truncate">{activeTeam.name} pilih jawaban!</span>
+          </span>
+        )
+      }
+      actionSlot={
+        <button
+          type="button"
+          disabled={!allTeamsAnswered}
+          onClick={() => {
+            if (!allTeamsAnswered) return;
+            playSfx('sfx_success');
+            onFinishPhase3();
+          }}
+          className="inline-flex items-center justify-center whitespace-nowrap rounded-xl bg-[#FBBF24] px-3 py-2 font-display text-[11px] font-extrabold text-[#0F3D6E] shadow-[0_4px_0_#D97706] transition-all hover:bg-[#F59E0B] active:translate-y-0.5 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none lg:text-xs"
+        >
+          Ke Fase 4 &gt;&gt;
+        </button>
+      }
+    />
+  );
 
-          <div className="flex-1 space-y-3 text-center sm:text-left">
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-600">
-                <MessageCircleQuestion className="h-3.5 w-3.5" />
-                <span>Fase 3 · Situasi II (Dilema KIE)</span>
-              </span>
-              <span className="rounded-full bg-cream-100 px-3 py-1 text-xs font-bold text-ink-700">
-                Maks. +50 Poin
-              </span>
-            </div>
-
-            <h2 className="font-display text-lg font-extrabold text-ink-900 sm:text-xl">
-              Ronde {round.round}: {round.title}
-            </h2>
-
-            <div className="rounded-2xl border border-amber-500/25 bg-amber-100/35 p-4 text-left">
-              <p className="font-display text-sm font-bold leading-relaxed text-ink-900 sm:text-base">
-                {round.situation2Question}
-              </p>
-            </div>
-
-            {/* Team Turn Selector */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 sm:justify-start">
-              <span className="mr-1 text-xs font-bold text-ink-500">Pilih jawaban untuk:</span>
-              {teams.map((team, idx) => {
-                const answered = Boolean(pendingByTeam[team.id]?.submittedKie);
-                const chosenLetter = pendingByTeam[team.id]?.selectedKieLetter;
-                const isActive = idx === activeTeamIndex;
-                return (
-                  <button
-                    key={team.id}
-                    type="button"
-                    onClick={() => {
-                      playSfx('sfx_click');
-                      setActiveTeamIndex(idx);
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all ${
-                      isActive
-                        ? 'bg-teal-700 text-white shadow-xs'
-                        : answered
-                          ? 'bg-sage-100 text-sage-600 hover:bg-sage-100/80'
-                          : 'border border-cream-200 bg-cream-50 text-ink-700 hover:bg-cream-100'
-                    }`}
-                  >
-                    {answered && <CheckCircle2 className="h-3.5 w-3.5" />}
-                    <span>
-                      {team.name}
-                      {chosenLetter ? ` (${chosenLetter})` : ''}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+  const boardContent = (
+    <div className="grid w-full grid-cols-1 items-center gap-5 px-6 sm:h-[508px] sm:grid-cols-[250px_1fr] lg:h-[530px] lg:grid-cols-[290px_1fr] lg:gap-7 lg:px-[42px]">
+      {/* Left: Portrait 9:16 Situasi II Illustration centered vertically (-rotate-3) */}
+      <div className="mx-auto w-48 -rotate-3 self-center rounded-lg bg-white p-2.5 shadow-[0_12px_22px_rgba(60,30,10,0.52)] sm:w-full">
+        <SpriteTile
+          sheet="situasi_2"
+          index={round.situation2ImageIndex}
+          label={`Situasi II — Ronde ${round.round}`}
+          sublabel="Dilema KIE"
+          className="rounded-md"
+        />
       </div>
 
-      {/* 3 Symmetrical KIE Answer Buttons (Equal Height, up to 35 words without clipping) */}
-      <div className="grid auto-rows-fr grid-cols-1 gap-3 md:grid-cols-3">
-        {kieOptions.map((option) => {
-          const isSelectedByActive = activePending?.selectedKieLetter === option.letter;
-          return (
+      {/* Right: Question Card + 3 Vertical Answer Buttons (self-start, aligned with Situasi I) */}
+      <div className="space-y-2.5 self-start sm:mt-6 lg:mt-[42px]">
+        <div className="rounded-lg border border-amber-400/40 bg-white p-3.5 shadow-[0_8px_18px_rgba(60,30,10,0.28)] sm:p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-amber-600">
+            <MessageCircleQuestion className="h-4 w-4" />
+            <span>Pertanyaan Dilema KIE · Ronde {round.round}</span>
+          </div>
+          <p className="mt-1 font-display text-sm font-extrabold leading-snug text-ink-900 sm:text-base">
+            {round.situation2Question}
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          {kieOptions.map((option) => (
             <button
               key={option.letter}
               type="button"
-              onClick={() => handleSelectOption(option)}
-              className={`flex flex-col justify-start gap-2.5 rounded-2xl border-2 p-4 text-left transition-all sm:p-5 ${
-                isSelectedByActive
-                  ? 'border-teal-700 bg-teal-50/80 shadow-sm ring-2 ring-teal-500/30'
-                  : 'border-cream-200 bg-white hover:border-teal-600/50 hover:bg-cream-50/60 hover:shadow-xs'
-              }`}
+              onClick={() => handleOptionClick(option)}
+              className="flex w-full items-start gap-3 rounded-lg border-2 border-cream-200 bg-white p-3 text-left shadow-[0_6px_14px_rgba(60,30,10,0.2)] transition-colors hover:border-bkkbn-600 hover:bg-bkkbn-50 sm:p-3.5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-xl font-display text-sm font-extrabold ${
-                    isSelectedByActive
-                      ? 'bg-teal-700 text-white'
-                      : 'bg-cream-100 text-ink-900'
-                  }`}
-                >
-                  {option.letter}
-                </span>
-                {isSelectedByActive && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-teal-700 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Pilihan {activeTeam.name}
-                  </span>
-                )}
-              </div>
-
-              <p className="text-sm font-semibold leading-relaxed text-ink-900">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-bkkbn-800 font-display text-xs font-extrabold text-white sm:h-8 sm:w-8 sm:text-sm">
+                {option.letter}
+              </span>
+              <p className="text-xs font-semibold leading-relaxed text-ink-900 sm:text-sm">
                 {option.text}
               </p>
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
-      {/* Reveal Scores & Debriefing Button */}
-      {allTeamsAnswered && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sage-600/30 bg-sage-100 px-4 py-3.5">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-sage-600 sm:text-sm">
-            <CheckCircle2 className="h-5 w-5 shrink-0" />
-            <span>Seluruh tim ({teams.length}/{teams.length}) sudah menjawab Dilema KIE!</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              playSfx('sfx_success');
-              onFinishPhase3();
-            }}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#FBBF24] px-5 py-2.5 font-display text-xs font-extrabold text-[#0F3D6E] shadow-[0_4px_0_#D97706] transition-all hover:bg-[#F59E0B] active:translate-y-0.5 sm:text-sm"
-          >
-            <span>Lihat Skor Ronde &amp; Debriefing</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      {/* Confirmation & Privacy Modal */}
+      <ConfirmModal
+        open={Boolean(pendingConfirmOption)}
+        title={`Kunci Jawaban ${activeTeam.name}?`}
+        confirmLabel="Ya, Pilih Jawaban Ini"
+        cancelLabel="Batal"
+        onConfirm={handleConfirmOption}
+        onCancel={() => {
+          playSfx('sfx_click');
+          setPendingConfirmOption(null);
+        }}
+      >
+        <p className="leading-relaxed">
+          Apakah <strong>{activeTeam.name}</strong> yakin memilih opsi{' '}
+          <strong>{pendingConfirmOption?.letter}</strong>? Pilihan akan langsung dikunci agar tim
+          berikutnya tidak melihat sorotan jawaban.
+        </p>
+      </ConfirmModal>
     </div>
+  );
+
+  return (
+    <FolderBoardShell
+      situasiLabel="SITUASI II"
+      activeTab="situasi"
+      boardDisabled={true}
+      onSelectTab={() => {}}
+      headerContent={headerContent}
+      boardContent={boardContent}
+    />
   );
 }

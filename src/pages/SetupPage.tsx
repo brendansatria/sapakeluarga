@@ -16,6 +16,7 @@ import { SpriteTile } from '../components/common/SpriteTile';
 import { useApp } from '../context/AppContext';
 import { useGame } from '../context/GameContext';
 import { BUILTIN_MODES } from '../data/modes';
+import { TEAM_IDENTITIES } from '../data/teams';
 import { parseScenarioWorkbook } from '../engine/excelParser';
 import type { BuiltinModeId } from '../types/game';
 
@@ -29,8 +30,6 @@ const MODE_BADGE_COLORS: Record<string, string> = {
   rose: 'bg-rose-100 text-rose-700',
   violet: 'bg-violet-100 text-violet-700',
 };
-
-const TEAM_AVATAR_INDICES = [6, 17, 25, 32, 41] as const;
 
 const MODE_ICON_INDEX: Record<BuiltinModeId, number> = {
   'ibu-hamil': 33,
@@ -50,21 +49,21 @@ const PHASE_GUIDE_ITEMS = [
     spriteIndex: 1,
   },
   {
-    badge: 'Fase 2 · Susun Menu',
+    badge: 'Fase 2 · Aksi',
     badgeCls: 'bg-sage-100 text-sage-600',
-    title: 'Pilih 5 Kartu Sesuai Pagu',
-    desc: 'Tiap tim memilih tepat 5 kartu tanpa melebihi Pagu lalu tekan Sajikan (Kunci/Alternatif +20, Jebakan -10).',
+    title: 'Pilih 5 Kartu & Bonus Pagu',
+    desc: 'Tiap tim memilih 5 kartu lalu tekan Sajikan (Kunci/Alternatif +20, Jebakan -10, Bonus Pagu ≤ batas +20 / > batas +0).',
     spriteIndex: 22,
   },
   {
-    badge: 'Fase 3 · Dilema KIE',
+    badge: 'Fase 3 · Situasi II',
     badgeCls: 'bg-amber-100 text-amber-600',
     title: 'Jawab 3 Opsi KIE Acak',
     desc: 'Pilih respons komunikasi kader terbaik dari 3 opsi acak (Tepat +50, Kurang Tepat +20, Keliru 0).',
     spriteIndex: 31,
   },
   {
-    badge: 'Fase 4 · Debriefing',
+    badge: 'Fase 4 · Skoring',
     badgeCls: 'bg-coral-100 text-coral-600',
     title: 'Skor & Cue Card',
     desc: 'Tinjau rincian skor ronde tiap tim beserta refleksi Pesan Kunci & Manfaat Cue Card.',
@@ -317,34 +316,41 @@ export function SetupPage() {
 
               {/* 3-Column Grid so 5 teams sit in 2 compact rows */}
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {Array.from({ length: teamCount }, (_, i) => (
-                  <label
-                    key={i}
-                    className="flex items-center gap-3 rounded-2xl border-[1.5px] border-[#BFDBFE] bg-[#EFF6FF] p-3 shadow-xs"
-                  >
-                    <div className="h-[68px] w-[68px] shrink-0 rounded-xl bg-white p-1 shadow-2xs ring-1 ring-[#BFDBFE]">
-                      <SpriteTile
-                        sheet="kartu_pangan"
-                        index={TEAM_AVATAR_INDICES[i]}
-                        label={`Avatar Tim ${i + 1}`}
-                        className="rounded-lg bg-white"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="block text-xs font-extrabold text-ink-700">
-                        Nama Tim {i + 1}
-                      </span>
-                      <input
-                        type="text"
-                        maxLength={28}
-                        value={teamNames[i] ?? ''}
-                        onChange={(e) => setTeamName(i, e.target.value)}
-                        placeholder={`Tim ${i + 1}`}
-                        className="mt-1 w-full rounded-xl border border-[#BFDBFE] bg-white px-3 py-1.5 text-sm font-bold text-ink-900 outline-none transition-colors focus:border-bkkbn-600"
-                      />
-                    </div>
-                  </label>
-                ))}
+                {Array.from({ length: teamCount }, (_, i) => {
+                  const identity = TEAM_IDENTITIES[i];
+                  return (
+                    <label
+                      key={i}
+                      style={{
+                        backgroundColor: identity.solidBgHex,
+                        color: identity.textHex,
+                      }}
+                      className="flex items-center gap-3 rounded-2xl border-0 p-3 shadow-sm"
+                    >
+                      <div className="h-[68px] w-[68px] shrink-0 rounded-xl border-0 bg-white p-1 shadow-2xs">
+                        <SpriteTile
+                          sheet="kartu_pangan"
+                          index={identity.avatarIndex}
+                          label={`Avatar Tim ${i + 1}`}
+                          className="rounded-lg bg-white"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-xs font-extrabold">
+                          Nama Tim {i + 1}
+                        </span>
+                        <input
+                          type="text"
+                          maxLength={28}
+                          value={teamNames[i] ?? ''}
+                          onChange={(e) => setTeamName(i, e.target.value)}
+                          placeholder={`Tim ${i + 1}`}
+                          className="mt-1 w-full rounded-xl border-0 bg-white px-3 py-1.5 text-sm font-bold text-[#0F3D6E] outline-none ring-0 focus:ring-2 focus:ring-white/80"
+                        />
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           )}

@@ -18,6 +18,10 @@ import type {
 } from '../types/game';
 import { useApp } from './AppContext';
 
+export const BUDGET_BONUS_POINTS = 20;
+export const MAX_ROUND_SCORE = 170; // 100 (5 cards) + 20 (budget bonus) + 50 (KIE)
+export const MAX_TOTAL_SCORE = 680; // 4 rounds * 170
+
 export interface CustomModeData {
   filename: string;
   title: string;
@@ -35,6 +39,7 @@ export interface TeamPendingSubmission {
   selectedCardIds: string[];
   totalSpent: number;
   cardScore: number;
+  budgetBonus: number;
   submittedMenu: boolean;
   selectedKieTier: KieTier | null;
   selectedKieLetter: 'A' | 'B' | 'C' | null;
@@ -44,7 +49,7 @@ export interface TeamPendingSubmission {
 
 export interface ActiveGameSession {
   modeId: ModeId;
-  modeName: string;
+  modeName: string; // Clean mode name without numeric prefix, e.g. "Ibu Hamil"
   cueCardRef: string;
   rounds: RoundScenario[];
   shuffledRounds: ShuffledRoundState[];
@@ -116,6 +121,7 @@ function createEmptyPending(teams: TeamState[]): Record<string, TeamPendingSubmi
       selectedCardIds: [],
       totalSpent: 0,
       cardScore: 0,
+      budgetBonus: 0,
       submittedMenu: false,
       selectedKieTier: null,
       selectedKieLetter: null,
@@ -157,14 +163,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (selectedModeId === 'custom') {
       if (!customModeData) return false;
       rounds = customModeData.rounds;
-      modeName = customModeData.title || 'Custom Mode';
+      modeName = customModeData.filename.replace(/\.xlsx?$/i, '') || 'Kustom';
       cueCardRef = `Custom Excel (${customModeData.filename})`;
     } else {
       const meta = BUILTIN_MODES.find((m) => m.id === selectedModeId);
       if (!meta) return false;
       rounds = preload.loadedScenarios[selectedModeId];
       if (!rounds || rounds.length !== 4) return false;
-      modeName = `Mode ${meta.number}: ${meta.name}`;
+      modeName = meta.name;
       cueCardRef = meta.cueCardRef;
     }
 
@@ -213,6 +219,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           cardScore += getCardPoints(card.status);
         }
       }
+      const budgetBonus = totalSpent <= roundData.budget ? BUDGET_BONUS_POINTS : 0;
 
       const existing = prev.pendingByTeam[teamId];
       if (!existing) return prev;
@@ -226,6 +233,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
             selectedCardIds: [...selectedCardIds],
             totalSpent,
             cardScore,
+            budgetBonus,
             submittedMenu: true,
           },
         },
@@ -261,20 +269,21 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const roundNumber = prev.rounds[prev.currentRoundIndex].round;
 
       const updatedTeams = prev.teams.map((team) => {
-        // Avoid duplicating if already recorded for this round
         const alreadyRecorded = team.roundScores.some((r) => r.round === roundNumber);
         if (alreadyRecorded) return team;
 
         const pending = prev.pendingByTeam[team.id];
         const cardScore = pending?.cardScore ?? 0;
+        const budgetBonus = pending?.budgetBonus ?? 0;
         const kieScore = pending?.kieScore ?? 0;
-        const roundTotal = cardScore + kieScore;
+        const roundTotal = cardScore + budgetBonus + kieScore;
 
         const result: TeamRoundResult = {
           round: roundNumber,
           selectedCardIds: pending?.selectedCardIds ?? [],
           totalSpent: pending?.totalSpent ?? 0,
           cardScore,
+          budgetBonus,
           selectedKieTier: pending?.selectedKieTier ?? null,
           selectedKieLetter: pending?.selectedKieLetter ?? null,
           kieScore,

@@ -72,6 +72,7 @@ export interface TeamRoundResult {
   selectedCardIds: string[];
   totalSpent: number;
   cardScore: number;
+  budgetBonus: number; // +20 if totalSpent <= budget, else 0
   selectedKieTier: KieTier | null;
   selectedKieLetter: 'A' | 'B' | 'C' | null;
   kieScore: number;

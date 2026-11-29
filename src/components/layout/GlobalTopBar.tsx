@@ -1,10 +1,19 @@
 import { Maximize, Minimize, Minus, Plus, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { useGame } from '../../context/GameContext';
 import { BrandLogo } from '../common/BrandLogo';
 
+const PHASE_TEXT: Record<1 | 2 | 3 | 4, string> = {
+  1: '1. Situasi I',
+  2: '2. Aksi',
+  3: '3. Situasi II',
+  4: '4. Skoring',
+};
+
 export function GlobalTopBar() {
+  const location = useLocation();
   const {
     volume,
     isMuted,
@@ -16,11 +25,16 @@ export function GlobalTopBar() {
     isFullscreenSupported,
     toggleFullscreen,
   } = useApp();
+  const { activeSession } = useGame();
 
   const [volumeOpen, setVolumeOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
   const displayPercent = isMuted ? 0 : Math.round(volume * 100);
+  const isInGame = location.pathname === '/play' && Boolean(activeSession);
+  const currentRoundNumber = activeSession
+    ? activeSession.rounds[activeSession.currentRoundIndex]?.round ?? 1
+    : 1;
 
   useEffect(() => {
     if (!volumeOpen) return;
@@ -35,8 +49,8 @@ export function GlobalTopBar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/15 bg-[#071D36]/80 text-white shadow-sm backdrop-blur-md">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
-        {/* Brand */}
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
+        {/* 1. Brand */}
         <Link
           to="/"
           onClick={() => playSfx('sfx_click')}
@@ -45,7 +59,16 @@ export function GlobalTopBar() {
           <BrandLogo variant="topbar" />
         </Link>
 
-        {/* Global Controls: Icon-Only Audio Popover & Icon-Only Fullscreen */}
+        {/* 2–4. Integrated In-Game Status (Plain White Text, No Capsules) */}
+        {isInGame && activeSession && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-semibold text-white sm:text-sm">
+            <span>Mode: {activeSession.modeName}</span>
+            <span>Ronde: {currentRoundNumber}</span>
+            <span>Fase: {PHASE_TEXT[activeSession.currentPhase]}</span>
+          </div>
+        )}
+
+        {/* 5–6. Global Controls: Icon-Only Audio Popover & Icon-Only Fullscreen */}
         <div className="flex items-center gap-2">
           <div className="relative" ref={popoverRef}>
             <button

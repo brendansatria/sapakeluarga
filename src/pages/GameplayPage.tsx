@@ -1,17 +1,12 @@
 import { ArrowLeft } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { BoardTabId } from '../components/gameplay/FolderBoardShell';
 import { Phase1Situation } from '../components/gameplay/Phase1Situation';
 import { Phase2MenuBuilder } from '../components/gameplay/Phase2MenuBuilder';
 import { Phase3KieDilemma } from '../components/gameplay/Phase3KieDilemma';
 import { Phase4RoundDebrief } from '../components/gameplay/Phase4RoundDebrief';
 import { useGame } from '../context/GameContext';
-
-const PHASE_LABELS: { phase: 1 | 2 | 3 | 4; label: string }[] = [
-  { phase: 1, label: '1. Situasi I' },
-  { phase: 2, label: '2. Susun Menu' },
-  { phase: 3, label: '3. Dilema KIE' },
-  { phase: 4, label: '4. Debriefing' },
-];
 
 export function GameplayPage() {
   const navigate = useNavigate();
@@ -24,6 +19,18 @@ export function GameplayPage() {
     advanceToNextRoundOrFinish,
   } = useGame();
 
+  const [activeTab, setActiveTab] = useState<BoardTabId>('situasi');
+
+  // Synchronize default folder tab when phase or round changes
+  useEffect(() => {
+    if (!activeSession) return;
+    if (activeSession.currentPhase === 1 || activeSession.currentPhase === 3) {
+      setActiveTab('situasi');
+    } else {
+      setActiveTab('board');
+    }
+  }, [activeSession?.currentPhase, activeSession?.currentRoundIndex]);
+
   if (!activeSession) {
     return (
       <section className="mx-auto max-w-3xl rounded-3xl border border-cream-200 bg-white p-6 shadow-sm">
@@ -35,7 +42,7 @@ export function GameplayPage() {
         </p>
         <Link
           to="/setup"
-          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-600"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#FBBF24] px-4 py-2.5 font-display text-sm font-extrabold text-[#0F3D6E] shadow-[0_3px_0_#D97706] hover:bg-[#F59E0B]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Ke Halaman Set-Up</span>
@@ -57,49 +64,14 @@ export function GameplayPage() {
   };
 
   return (
-    <section className="space-y-4">
-      {/* Compact Round & Phase Stepper Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-cream-200 bg-white px-4 py-2.5 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-lg bg-teal-700 px-2.5 py-1 font-display text-xs font-extrabold text-white">
-            Ronde {currentRound.round} / {activeSession.rounds.length}
-          </span>
-          <span className="font-display text-xs font-extrabold text-ink-900 sm:text-sm">
-            {activeSession.modeName}
-          </span>
-          <span className="hidden text-xs font-semibold text-ink-500 md:inline">
-            · {activeSession.cueCardRef}
-          </span>
-        </div>
-
-        <nav aria-label="Progres fase ronde" className="flex flex-wrap items-center gap-1">
-          {PHASE_LABELS.map((item) => {
-            const isCurrent = activeSession.currentPhase === item.phase;
-            const isPast = activeSession.currentPhase > item.phase;
-            return (
-              <span
-                key={item.phase}
-                className={`rounded-lg px-2 py-1 text-[11px] font-extrabold ${
-                  isCurrent
-                    ? 'bg-amber-100 text-amber-600 ring-1 ring-amber-500/30'
-                    : isPast
-                      ? 'bg-sage-100 text-sage-600'
-                      : 'bg-cream-50 text-ink-500'
-                }`}
-              >
-                {item.label}
-              </span>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Active Phase Content */}
+    <section>
       {activeSession.currentPhase === 1 && (
         <Phase1Situation
           key={`p1-r${currentRound.round}`}
           round={currentRound}
           shuffledCards={currentShuffled.cards}
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
           onStartPhase2={() => {
             goToPhase(2);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -114,6 +86,8 @@ export function GameplayPage() {
           shuffledCards={currentShuffled.cards}
           teams={activeSession.teams}
           pendingByTeam={activeSession.pendingByTeam}
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
           onSubmitTeamMenu={submitTeamMenu}
           onProceedToPhase3={() => {
             goToPhase(3);
