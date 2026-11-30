@@ -54,7 +54,7 @@ export const TEAM_IDENTITIES: TeamIdentity[] = [
     solidBgHex: '#663333',
     textHex: '#FFFFFF',
     subTextHex: 'rgba(255, 255, 255, 0.88)',
-    avatarIndex: 42,
+    avatarIndex: 41,
   },
 ];
 
