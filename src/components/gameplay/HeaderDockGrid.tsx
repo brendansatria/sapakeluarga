@@ -15,8 +15,8 @@ interface HeaderDockGridProps {
 
 const DOCK_SPAN_CLASS: Record<number, string> = {
   1: 'md:col-start-3 md:col-span-1',
-  2: 'md:col-start-2 md:col-span-2',
-  3: 'md:col-start-1 md:col-span-3',
+  2: 'md:col-start-3 md:col-span-2',
+  3: 'md:col-start-2 md:col-span-3',
   4: 'md:col-start-1 md:col-span-4',
   5: 'md:col-start-1 md:col-span-5',
 };
@@ -31,8 +31,8 @@ const DOCK_INNER_GRID_CLASS: Record<number, string> = {
 
 const INSTRUCTION_SPAN_CLASS: Record<number, string> = {
   1: 'md:col-start-4 md:col-span-3',
-  2: 'md:col-start-4 md:col-span-3',
-  3: 'md:col-start-4 md:col-span-3',
+  2: 'md:col-start-5 md:col-span-2',
+  3: 'md:col-start-5 md:col-span-2',
   4: 'md:col-start-5 md:col-span-2',
   5: 'md:col-start-6 md:col-span-1',
 };
