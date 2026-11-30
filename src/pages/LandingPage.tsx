@@ -1,5 +1,6 @@
-import { CheckCircle2, Loader2, Play, Sparkles } from 'lucide-react';
+import { CheckCircle2, Loader2, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { UI_ASSETS } from '../assets/manifest';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { useApp } from '../context/AppContext';
 import { audioEngine } from '../engine/audioEngine';
@@ -8,6 +9,7 @@ export function LandingPage() {
   const navigate = useNavigate();
   const { preload, playSfx } = useApp();
   const isReady = preload.status === 'ready';
+  const coverSrc = UI_ASSETS.cover.src;
 
   const handleStart = () => {
     if (!isReady) return;
@@ -17,20 +19,22 @@ export function LandingPage() {
   };
 
   return (
-    <section className="mx-auto max-w-3xl py-4 sm:py-10">
-      <div className="rounded-3xl border border-white/70 bg-white/96 p-6 shadow-xl backdrop-blur-xs sm:p-12">
-        <div className="flex flex-col items-center gap-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-bkkbn-500/12 px-4 py-1.5 text-xs font-extrabold text-bkkbn-900 ring-1 ring-bkkbn-600/25">
-            <Sparkles className="h-3.5 w-3.5 text-bkkbn-600" />
-            <span>Game-Based Learning Gizi &amp; Pendampingan Keluarga</span>
-          </div>
+    <section className="mx-auto max-w-2xl pb-4 pt-28 sm:pb-6 sm:pt-36">
+      <div className="relative overflow-visible rounded-3xl border border-white/70 bg-white/96 px-6 pb-8 pt-4 shadow-xl backdrop-blur-xs sm:px-10 sm:pb-10 sm:pt-6">
+        <div className="flex flex-col items-center gap-4 text-center sm:gap-5">
+          {coverSrc ? (
+            <img
+              src={coverSrc}
+              alt="SAPA KELUARGA - Simulasi Aksi Pendampingan Keluarga"
+              className="-mt-32 h-56 w-auto select-none object-contain drop-shadow-sm sm:-mt-44 sm:h-72"
+            />
+          ) : (
+            <BrandLogo variant="hero" />
+          )}
 
-          <BrandLogo variant="hero" />
-
-          <p className="max-w-xl text-sm font-medium leading-relaxed text-ink-700 sm:text-base">
-            Ajak tim berlatih menyusun menu gizi seimbang sesuai pagu belanja harian serta
-            menjawab dilema KIE lintas <strong>6 siklus hidup keluarga</strong> dan{' '}
-            <strong>Mode Kustom</strong>.
+          <p className="max-w-lg text-xs italic font-medium leading-relaxed text-ink-600 sm:text-sm">
+            &ldquo;Ajak tim berlatih menyusun menu gizi seimbang sesuai pagu belanja harian serta
+            menjawab dilema kesehatan keluarga lintas 6 siklus hidup keluarga.&rdquo;
           </p>
 
           {/* Preloader Progress Indicator */}

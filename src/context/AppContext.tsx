@@ -39,6 +39,7 @@ const INITIAL_PRELOAD: PreloadProgress = {
     card_back: false,
     bg_table: false,
     logo_sapa_keluarga: false,
+    cover: false,
   },
   loadedScenarios: {},
   scenarioErrors: {},

@@ -21,8 +21,8 @@ export function BrandLogo({ variant }: BrandLogoProps) {
         alt="Logo SAPA KELUARGA"
         className={
           variant === 'hero'
-            ? 'h-16 w-auto object-contain sm:h-24'
-            : 'h-8 w-auto object-contain sm:h-9'
+            ? 'h-20 w-auto object-contain sm:h-28'
+            : 'h-9 w-auto object-contain sm:h-10'
         }
       />
     );

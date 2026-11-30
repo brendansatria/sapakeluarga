@@ -1,5 +1,5 @@
 export type SpriteSheetId = 'situasi_1' | 'situasi_2' | 'kartu_pangan';
-export type UiAssetId = 'card_back' | 'bg_table' | 'logo_sapa_keluarga';
+export type UiAssetId = 'card_back' | 'bg_table' | 'logo_sapa_keluarga' | 'cover';
 
 export interface SpriteSheetConfig {
   id: SpriteSheetId;

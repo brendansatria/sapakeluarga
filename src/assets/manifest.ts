@@ -1,5 +1,7 @@
 import bgTableUrl from './sprites/bg_table.webp';
 import cardBackUrl from './sprites/card_back.webp';
+import coverUrl from './sprites/cover.webp';
+import logoSapaKeluargaUrl from './sprites/logo_1.webp';
 import sheetKartuPanganUrl from './sprites/sheet_kartu_pangan.webp';
 import sheetSituasi1Url from './sprites/sheet_situasi_1.webp';
 import sheetSituasi2Url from './sprites/sheet_situasi_2.webp';
@@ -59,8 +61,14 @@ export const UI_ASSETS: Record<UiAssetId, UiAssetConfig> = {
   logo_sapa_keluarga: {
     id: 'logo_sapa_keluarga',
     label: 'Logo SAPA KELUARGA',
-    filename: 'logo_sapa_keluarga.webp',
-    src: null,
+    filename: 'logo_1.webp',
+    src: logoSapaKeluargaUrl,
+  },
+  cover: {
+    id: 'cover',
+    label: 'Ilustrasi Cover SAPA KELUARGA',
+    filename: 'cover.webp',
+    src: coverUrl,
   },
 };
 

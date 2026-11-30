@@ -63,6 +63,7 @@ export async function preloadAllAssets(
     card_back: false,
     bg_table: false,
     logo_sapa_keluarga: false,
+    cover: false,
   };
   const loadedScenarios: Partial<Record<BuiltinModeId, RoundScenario[]>> = {};
   const scenarioErrors: Partial<Record<BuiltinModeId, string>> = {};
